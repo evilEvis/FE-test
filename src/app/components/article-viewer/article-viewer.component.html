@@ -1,0 +1,133 @@
+<div class="viewer-container" *ngIf="article">
+  <nav class="navbar glass">
+    <div class="nav-content">
+      <button class="back-btn" routerLink="/">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M15 18L9 12L15 6" stroke="currentColor" stroke-width="2"/>
+        </svg>
+        Назад
+      </button>
+      <div class="article-title">
+        <h1>{{ article.title || 'Без названия' }}</h1>
+      </div>
+      <div class="action-buttons">
+        <app-theme-toggle></app-theme-toggle>
+        <button class="action-btn" (click)="editArticle()" title="Редактировать">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M17 3L21 7L7 21H3V17L17 3Z" stroke="currentColor" stroke-width="2"/>
+          </svg>
+        </button>
+        <button class="action-btn delete" (click)="openDeleteModal()" title="Удалить">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M4 7H20M10 11V16M14 11V16M5 7L6 19C6 19.5304 6.21071 20.0391 6.58579 20.4142C6.96086 20.7893 7.46957 21 8 21H16C16.5304 21 17.0391 20.7893 17.4142 20.4142C17.7893 20.0391 18 19.5304 18 19L19 7M9 7V4C9 3.73478 9.10536 3.48043 9.29289 3.29289C9.48043 3.10536 9.73478 3 10 3H14C14.2652 3 14.5196 3.10536 14.7071 3.29289C14.8946 3.48043 15 3.73478 15 4V7" stroke="currentColor" stroke-width="2"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="viewer-main">
+    <div class="content-card glass">
+      <div class="content-header">
+        <div class="stats">
+          <div class="stat">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M12 8V12L15 15M21 12C21 16.9706 16.9706 21 12 21C7.02944 21 3 16.9706 3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12Z" stroke="currentColor" stroke-width="2"/>
+            </svg>
+            <span>{{ article.updatedAt | date:'dd MMMM yyyy, HH:mm' }}</span>
+          </div>
+          <div class="stat" *ngIf="annotations.length > 0">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M7 8H17M7 12H17M7 16H13M21 12C21 16.9706 16.9706 21 12 21C7.02944 21 3 16.9706 3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12Z" stroke="currentColor" stroke-width="2"/>
+            </svg>
+            <span>{{ annotations.length }} {{ annotations.length === 1 ? 'аннотация' : 'аннотаций' }}</span>
+          </div>
+        </div>
+        <div class="info-badge">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M13 16H12V12H11M12 8H12.01M21 12C21 16.9706 16.9706 21 12 21C7.02944 21 3 16.9706 3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12Z" stroke="currentColor" stroke-width="2"/>
+          </svg>
+          <span>✨ Выделите любой текст мышкой для создания аннотации</span>
+        </div>
+      </div>
+
+      <div class="content-body" #contentContainer (mouseup)="onTextSelect($event)">
+        <div *ngIf="isLoading" class="loading-spinner">
+          <div class="spinner"></div>
+          <p>Загрузка статьи...</p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Модальные окна остаются без изменений -->
+  <div class="modal-overlay" *ngIf="showAnnotationModal" (click)="closeModal()">
+    <div class="modal glass" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>Создание аннотации</h3>
+        <button class="close-btn" (click)="closeModal()">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M18 6L6 18M6 6L18 18" stroke="currentColor" stroke-width="2"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="selected-text-section">
+          <label>Выделенный текст</label>
+          <div class="text-preview">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M4 4H20V20H4V4Z" stroke="currentColor" stroke-width="2"/>
+              <path d="M8 8H16" stroke="currentColor" stroke-width="2"/>
+            </svg>
+            <span>"{{ selectedText }}"</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Цвет подсветки</label>
+          <div class="color-picker">
+            <div *ngFor="let color of colors" class="color-option"
+                 [style.background]="color.gradient"
+                 [class.selected]="selectedColor === color.value"
+                 (click)="selectedColor = color.value" [title]="color.name">
+              <svg *ngIf="selectedColor === color.value" viewBox="0 0 24 24" fill="none">
+                <path d="M20 6L9 17L4 12" stroke="white" stroke-width="2"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="note">Примечание</label>
+          <textarea id="note" [(ngModel)]="annotationNote"
+                    placeholder="Введите ваше примечание к выделенному тексту..."
+                    rows="4" class="form-control"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" (click)="closeModal()">Отмена</button>
+        <button class="btn-primary" (click)="saveAnnotation()">Сохранить аннотацию</button>
+      </div>
+    </div>
+  </div>
+
+  <app-confirm-modal
+    *ngIf="showDeleteModal"
+    title="Удаление статьи"
+    [message]="'Вы действительно хотите удалить статью \'' + article.title + '\'? Все аннотации к этой статье также будут удалены. Это действие нельзя отменить.'"
+    confirmText="Удалить"
+    cancelText="Отмена"
+    type="danger"
+    [isProcessing]="isProcessing"
+    (confirm)="confirmDelete()"
+    (cancel)="closeDeleteModal()">
+  </app-confirm-modal>
+
+  <app-notification-modal
+    *ngIf="showNotificationModal"
+    [title]="notificationTitle"
+    [message]="notificationMessage"
+    [type]="notificationType"
+    (close)="closeNotification()">
+  </app-notification-modal>
+</div>
